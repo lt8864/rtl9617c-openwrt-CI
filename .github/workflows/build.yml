@@ -15,6 +15,9 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
+  push:
+    branches:
+      - integrate/pt1570-r10-daed
   workflow_dispatch:
     inputs:
       source:
@@ -107,7 +110,7 @@ jobs:
       - name: Resolve matrix
         id: set
         env:
-          SELECTED: ${{ inputs.device || 'all' }}
+          SELECTED: ${{ inputs.device || (github.ref_name == 'integrate/pt1570-r10-daed' && 'pt1570-r10' || 'all') }}
           SOURCE: ${{ inputs.source || 'lyq1996/rtl9617c-openwrt' }}
         run: |
           set -euo pipefail
@@ -273,6 +276,11 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Integrate DAED packages for PT1570-R10
+        if: matrix.key == 'pt1570-r10'
+        run: |
+          bash "$GITHUB_WORKSPACE/scripts/enable-daed.sh" "$CACHE_ROOT"
+
       - name: Pull optional plugins (diy-part1.sh)
         env:
           DIY_PLUGINS: ${{ inputs.plugins || 'none' }}
@@ -295,8 +303,18 @@ jobs:
 
       - name: Validate configuration
         run: |
+          set -euo pipefail
           cd "$CACHE_ROOT"
           bash "$GITHUB_WORKSPACE/scripts/defconfig.sh" "$PWD"
+          if [ "${{ matrix.key }}" = "pt1570-r10" ]; then
+            for sym in CONFIG_KERNEL_DEBUG_INFO_BTF CONFIG_DAED_USE_KERNEL_BTF CONFIG_PACKAGE_luci-app-daed CONFIG_PACKAGE_daed; do
+              grep -qx "${sym}=y" .config || {
+                echo "::error::DAED requires ${sym}=y; check kernel BTF/Kconfig support for this upstream revision."
+                exit 1
+              }
+            done
+            echo "DAED package and kernel BTF checks passed."
+          fi
 
       - name: Download toolchain sources
         if: >-
