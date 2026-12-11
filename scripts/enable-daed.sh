@@ -30,8 +30,8 @@ if old not in s:
     raise SystemExit("Cannot find upstream frontend build command")
 if "test -s apps/web/dist/index.html" not in s:
     s = s.replace(old, new, 1)
-install_old = "\\t\\t\\tpnpm install ; \\\\\n"
-install_new = "\\t\\t\\tpnpm install --no-frozen-lockfile ; \\\\\n"
+install_old = "pnpm install ;"
+install_new = "pnpm install --no-frozen-lockfile ;"
 if install_old in s:
     s = s.replace(install_old, install_new, 1)
 elif install_new not in s:
