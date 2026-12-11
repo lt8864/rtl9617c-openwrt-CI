@@ -30,8 +30,14 @@ if old not in s:
     raise SystemExit("Cannot find upstream frontend build command")
 if "test -s apps/web/dist/index.html" not in s:
     s = s.replace(old, new, 1)
+install_old = "\\t\\t\\tpnpm install ; \\\\\n"
+install_new = "\\t\\t\\tpnpm install --no-frozen-lockfile ; \\\\\n"
+if install_old in s:
+    s = s.replace(install_old, install_new, 1)
+elif install_new not in s:
+    raise SystemExit("Cannot find upstream pnpm install command")
 p.write_text(s)
-print("[DAED] Patched Build/Prepare: fail fast and verify frontend index.html")
+print("[DAED] Patched Build/Prepare: fail fast, refresh pnpm lockfile when needed, and verify frontend index.html")
 PY
 
 for pkg in daed luci-app-daed; do
