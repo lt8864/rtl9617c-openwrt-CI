@@ -12,6 +12,28 @@ mkdir -p "$PKG_ROOT"
 echo "[DAED] Fetching $REPO ($BRANCH)"
 git clone --depth=1 --single-branch --branch "$BRANCH" "$REPO" "$TMP/luci-app-daed"
 
+# Upstream Build/Prepare currently chains frontend commands with semicolons.
+# Make the shell fail immediately so a failed pnpm build cannot be hidden by
+# copying an empty dist directory and failing later at Go's //go:embed step.
+python3 - "$TMP/luci-app-daed/daed/Makefile" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text()
+marker = "define Build/Prepare\n\t( \\\n"
+if marker not in s:
+    raise SystemExit("Cannot find upstream daed Build/Prepare shell block")
+s = s.replace(marker, marker + "\t\tset -e; \\\n", 1)
+old = "\t\t\tpnpm build --filter daed ; \\\n"
+new = old + "\t\t\ttest -s apps/web/dist/index.html ; \\\n"
+if old not in s:
+    raise SystemExit("Cannot find upstream frontend build command")
+if "test -s apps/web/dist/index.html" not in s:
+    s = s.replace(old, new, 1)
+p.write_text(s)
+print("[DAED] Patched Build/Prepare: fail fast and verify frontend index.html")
+PY
+
 for pkg in daed luci-app-daed; do
   [ -f "$TMP/luci-app-daed/$pkg/Makefile" ] || {
     echo "::error::DAED source is missing $pkg/Makefile"
