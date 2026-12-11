@@ -307,12 +307,43 @@ jobs:
           cd "$CACHE_ROOT"
           bash "$GITHUB_WORKSPACE/scripts/defconfig.sh" "$PWD"
           if [ "${{ matrix.key }}" = "pt1570-r10" ]; then
-            for sym in CONFIG_KERNEL_DEBUG_INFO_BTF CONFIG_DAED_USE_KERNEL_BTF CONFIG_PACKAGE_luci-app-daed CONFIG_PACKAGE_daed; do
-              grep -qx "${sym}=y" .config || {
-                echo "::error::DAED requires ${sym}=y; check kernel BTF/Kconfig support for this upstream revision."
-                exit 1
-              }
+            echo "========== DAED / BTF final .config =========="
+            for sym in \
+              CONFIG_KERNEL_DEBUG_INFO \
+              CONFIG_KERNEL_DEBUG_INFO_REDUCED \
+              CONFIG_KERNEL_DEBUG_INFO_BTF \
+              CONFIG_KERNEL_XDP_SOCKETS \
+              CONFIG_PACKAGE_daed \
+              CONFIG_PACKAGE_luci-app-daed \
+              CONFIG_DAED_USE_KERNEL_BTF \
+              CONFIG_DAED_USE_VMLINUX_BTF
+            do
+              if grep -qx "${sym}=y" .config; then
+                echo "${sym}=y"
+              elif grep -qx "# ${sym} is not set" .config; then
+                echo "# ${sym} is not set"
+              else
+                echo "${sym}=<MISSING>"
+              fi
             done
+
+            echo "========== DAED Kconfig registration =========="
+            if [ -f tmp/.config-package.in ]; then
+              grep -n -A12 -B3 -E 'config (DAED_USE_KERNEL_BTF|DAED_USE_VMLINUX_BTF|PACKAGE_daed|PACKAGE_luci-app-daed)' tmp/.config-package.in || true
+            else
+              echo "::warning::tmp/.config-package.in not found"
+            fi
+            echo "========== DAED package source =========="
+            grep -n -A12 -B4 -E 'define Package/daed/config|config DAED_USE_KERNEL_BTF|depends on KERNEL_DEBUG_INFO_BTF' package/custom/daed/Makefile || true
+
+            MISSING=0
+            for sym in CONFIG_KERNEL_DEBUG_INFO_BTF CONFIG_DAED_USE_KERNEL_BTF CONFIG_PACKAGE_luci-app-daed CONFIG_PACKAGE_daed; do
+              if ! grep -qx "${sym}=y" .config; then
+                echo "::error::DAED requires ${sym}=y; see diagnostics above."
+                MISSING=1
+              fi
+            done
+            [ "$MISSING" -eq 0 ] || exit 1
             echo "DAED package and kernel BTF checks passed."
           fi
 
