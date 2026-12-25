@@ -19,4 +19,14 @@ if [ "$N" -ne 1 ]; then
   exit 1
 fi
 
+# DAED assertions (PT1570-R10 only): fail fast if defconfig dropped them
+if grep -q '^CONFIG_TARGET_taurus_generic_DEVICE_youhua_pt1570_r10_4ge=y' .config; then
+  for sym in CONFIG_PACKAGE_daed CONFIG_PACKAGE_luci-app-daed \
+             CONFIG_DAED_USE_KERNEL_BTF CONFIG_KERNEL_DEBUG_INFO_BTF; do
+    grep -q "^${sym}=y" .config || {
+      echo "::error::DAED 配置未保留 ${sym}=y（defconfig 后丢失）"; exit 1; }
+  done
+  echo "DAED/BTF 配置校验通过"
+fi
+
 echo "配置校验通过: $(grep '^CONFIG_TARGET_taurus_generic_DEVICE_.*=y' .config)"
