@@ -419,6 +419,11 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Integrate DAED packages for PT1570-R10
+        if: matrix.key == 'pt1570-r10'
+        run: |
+          bash "$GITHUB_WORKSPACE/scripts/enable-daed.sh" "$CACHE_ROOT"
+
       # 兜底：旧 packages 把 rust 的 llvm.download-ci-llvm 设为 true，bootstrap
       # 会去拉已删除的预编译 LLVM（404）。两套上游当前锁定的 packages 已自带
       # false（ImmortalWrt 12-18 起还加 --ci false），这里只在仍为 true 时才改，
