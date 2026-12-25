@@ -1,4 +1,4 @@
-# rtl9617c-openwrt-CI
+# Taurus-openwrt-CI
 
 Realtek RTL9617C 机型云编译仓库。本仓库只保存编译配置、补丁与 GitHub Actions 工作流；**编译时从云端拉取上游源码**，上游 OpenWrt 源码树结构保持不变。
 
