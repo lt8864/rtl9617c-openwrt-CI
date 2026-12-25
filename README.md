@@ -33,7 +33,7 @@ configs/plugins-common.config # common 层：upnp / kms / samba / ttyd / wol / l
 configs/plugins-all.config    # all 层：passwall2 / nikki / ddns-go / pbr / easytier / openclash 等
 configs/<profile>.config      # 每个机型的 Target Profile 配置
 diy-part1.sh                  # 按模式拉外部插件；xxstyle/IPTV 依赖/ZMesh 进已注册 feed 并建符号链接（进 apk 索引）
-diy-part2.sh                  # 时区 / 主机名 / 固件版本 / LuCI 语言主题 / WiFi 首次开机启用
+diy-part2.sh                  # 主机名 / 固件版本 / LuCI 语言主题 / WiFi 首次开机启用（时区保持上游默认 UTC）
 files/                        # 自定义覆盖层，prepare-config.sh 复制到源码根
   www/luci-static/resources/view/status/include/10_system.js
                               # LuCI 首页：PON 温度、CPU 频率与占用率（CPU 温度由 toys 挂件提供）
@@ -75,5 +75,5 @@ scripts/cache-roll.jq         # 缓存族分组规则（rollover 只保留最新
 - **ZMesh 跨厂商 Mesh 套件始终注入**：三档都编译，`xxxpush/xxmesh`（`luci-app-zmesh` 前端 + `zmesh` 目录的 `zmeshd` / `zmeshd-ir` / `zmesh-ctl` / `zmesh-mod-*`）+ `xxxpush/xxmesh-agent`（`zmesh-agent` 受控微代理），纯 C11 零外部库依赖。`diy-part1.sh` 把前端放进 **luci feed**、后端与 agent 放进 **packages feed** 并手动建符号链接，使其 apk 进入 `packages.adb` 从而真正装进固件；`configs/common.config` 勾选核心包，`CONFIG_ZMESH_BUILD_FULL=y` 全量协议套件。`zmeshd` 与本机 `zmesh-agent` 运行时自动互斥（controller 角色下 agent 退让），可同时编译。
 - **PassWall2**：由 `build.yml` 的 feeds 步骤添加 `passwall_packages` + `passwall2` 两个 feed 提供（替代原 passwall v1），核心包 xray-core / sing-box / geoview 等自动带入；仅 `all` 档编译。
 - 也可给 `plugins` 填空格分隔的包名走自定义拉包（如 `luci-app-tailscale`），此时只拉包、编译项需自行加入对应 config 文件。
-- `diy-part2.sh`：默认时区 `CST-8 / Asia/Shanghai`（含升级保留配置的 uci-defaults）、**主机名按机型名生成**（`PROFILE` 去掉 4GE/2P5G/CU/CT/ASIC 后缀，如 `PT1570-H10`、`PT1500-H01`、`TYFZA1`）、LuCI 默认语言 zh_cn、**默认主题 XxStyle**（旧的 Fluent 兜底已移除）等。
+- `diy-part2.sh`：**时区保持上游默认 `GMT0 / UTC`**（不注入 `CST-8 / Asia/Shanghai`，与 crysister 固件一致；编译环境 `TZ: Asia/Shanghai` 只影响 Release 说明的编译时间标注与文件名时间戳，不动）、**主机名按机型名生成**（`PROFILE` 去掉 4GE/2P5G/CU/CT/ASIC 后缀，如 `PT1570-H10`、`PT1500-H01`、`TYFZA1`）、LuCI 默认语言 zh_cn、**默认主题 XxStyle**（旧的 Fluent 兜底已移除）、固件版本号追加构建时间后缀等。
 - 需要额外开机文件可在本仓库创建 `files/`，`prepare-config.sh` 会复制到上游源码根目录。
