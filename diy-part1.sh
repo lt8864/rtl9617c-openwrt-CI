@@ -157,11 +157,11 @@ for p in msd_lite rtp2httpd; do
 done
 
 # ---- 2.4 ZMesh 跨厂商 Mesh 套件（luci + packages feed，始终层）----
-# xxxpush/xxmesh：luci-app-zmesh 前端（luci feed）+ zmesh/ 目录下的单 Makefile
+# xxosdev/zmesh：luci-app-zmesh 前端（luci feed）+ zmesh/ 目录下的单 Makefile
 #   定义 zmeshd-ir / zmeshd / zmesh-ctl / zmesh-mod-* 共 10 个包（packages feed）；
 #   luci-app-zmesh 的 LUCI_DEPENDS:=+luci-base +rpcd-mod-ucode +zmeshd +zmesh-ctl，
 #   zmeshd 又 DEPENDS:=+ip-bridge +zmeshd-ir，依赖链上游自带，只需注入这三个目录。
-# xxxpush/xxmesh-agent：zmesh-agent 受控端微代理（packages feed），纯 C11 零外部库依赖；
+# xxosdev/zmesh-agent：zmesh-agent 受控端微代理（packages feed），纯 C11 零外部库依赖；
 #   与本机 zmeshd 运行时自动互斥（controller 角色下 agent 退让），可同时编译进固件。
 ZM_LUCI_OK=0
 ZM_PKG_OK=0
@@ -170,25 +170,25 @@ ZM_AGENT_OK=0
 [ -f "package/feeds/packages/zmesh/Makefile" ] && ZM_PKG_OK=1
 [ -f "package/feeds/packages/zmesh-agent/Makefile" ] && ZM_AGENT_OK=1
 if [ "$ZM_LUCI_OK" -eq 0 ] || [ "$ZM_PKG_OK" -eq 0 ]; then
-  zmtmp="$(mktemp -d)/xxmesh"
-  if clone "https://github.com/xxxpush/xxmesh" "$zmtmp" "main"; then
+  zmtmp="$(mktemp -d)/zmesh"
+  if clone "https://github.com/xxosdev/zmesh" "$zmtmp" "main"; then
     inject_luci_pkg "$zmtmp/luci-app-zmesh" "luci-app-zmesh" "feeds/luci/zmesh-suite"
     inject_packages_pkg "$zmtmp/zmesh" "zmesh" "net"
   else
-    echo "::warning::xxmesh 拉取失败，固件将不含 zmeshd/luci-app-zmesh"
+    echo "::warning::zmesh 拉取失败，固件将不含 zmeshd/luci-app-zmesh"
   fi
 else
-  echo "跳过 xxmesh：luci-app-zmesh + zmesh 符号链接已就绪"
+  echo "跳过 zmesh：luci-app-zmesh + zmesh 符号链接已就绪"
 fi
 if [ "$ZM_AGENT_OK" -eq 0 ]; then
-  zamt="$(mktemp -d)/xxmesh-agent"
-  if clone "https://github.com/xxxpush/xxmesh-agent" "$zamt" "main"; then
+  zamt="$(mktemp -d)/zmesh-agent"
+  if clone "https://github.com/xxosdev/zmesh-agent" "$zamt" "main"; then
     inject_packages_pkg "$zamt/zmesh-agent" "zmesh-agent" "net"
   else
-    echo "::warning::xxmesh-agent 拉取失败，固件将不含 zmesh-agent"
+    echo "::warning::zmesh-agent 拉取失败，固件将不含 zmesh-agent"
   fi
 else
-  echo "跳过 xxmesh-agent：zmesh-agent 符号链接已就绪"
+  echo "跳过 zmesh-agent：zmesh-agent 符号链接已就绪"
 fi
 
 # ================================================================
